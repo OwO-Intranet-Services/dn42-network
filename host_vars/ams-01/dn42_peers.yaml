@@ -1272,3 +1272,24 @@ peers:
       managed: true
       effective_mnt: 'NEKO-HAT-MNT'
       auth_provider: 'kioubit'
+  - wg:
+      port: 23967
+      endpoint: 'dn42.yuuri.ip.nya.vodka:42551'
+      wg_pubkey: '5til0XsBeYvuhgQQgaGDk6vWtbdHhXPHqGuvqnUiuAM='
+      psk: null
+      peer4: null
+      peer6: 'fe80::6464'
+      own6: null
+      keepalive: null
+      mtu: null
+    bgp:
+      asn: 4242423967
+      ipv4: false
+      ipv6: true
+      extended_next_hop: false
+      mp_bgp: true
+      mp_bgp_transport: 'ipv6'
+    autopeer:
+      managed: true
+      effective_mnt: 'NYA-MNT'
+      auth_provider: 'registry_email'
