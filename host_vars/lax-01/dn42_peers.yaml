@@ -1289,3 +1289,24 @@ peers:
       managed: true
       effective_mnt: 'NEKO-HAT-MNT'
       auth_provider: 'kioubit'
+  - wg:
+      port: 20965
+      endpoint: null
+      wg_pubkey: 'h/us/0rrN24XQysDMHR27aMf4P8l9eqbAu/2s/5WFFs='
+      psk: null
+      peer4: null
+      peer6: 'fe80::97'
+      own6: null
+      keepalive: null
+      mtu: null
+    bgp:
+      asn: 4242420965
+      ipv4: true
+      ipv6: true
+      extended_next_hop: true
+      mp_bgp: true
+      mp_bgp_transport: 'ipv6'
+    autopeer:
+      managed: true
+      effective_mnt: 'HPG-MNT'
+      auth_provider: 'kioubit'
