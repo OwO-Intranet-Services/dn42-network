@@ -1293,3 +1293,24 @@ peers:
       managed: true
       effective_mnt: 'NYA-MNT'
       auth_provider: 'registry_email'
+  - wg:
+      port: 20965
+      endpoint: null
+      wg_pubkey: 'h/nl/hlV4dNoAEB9J8qKx89Pz+ef20FBUe0nMq21wlo='
+      psk: null
+      peer4: null
+      peer6: 'fe80::111'
+      own6: null
+      keepalive: null
+      mtu: null
+    bgp:
+      asn: 4242420965
+      ipv4: true
+      ipv6: true
+      extended_next_hop: true
+      mp_bgp: true
+      mp_bgp_transport: 'ipv6'
+    autopeer:
+      managed: true
+      effective_mnt: 'HPG-MNT'
+      auth_provider: 'kioubit'
