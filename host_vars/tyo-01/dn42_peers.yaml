@@ -1279,3 +1279,31 @@ peers:
       managed: true
       effective_mnt: 'HPG-MNT'
       auth_provider: 'kioubit'
+  - wg:
+      port: 22016
+      endpoint: 'tyo1.dn42.sidereal.ca:21023'
+      wg_pubkey: 'OzWZIMjfoeGAfu8FHRkrMQ4jAfZpHmzOOc++4OP/WyE='
+      psk: !vault |
+        $ANSIBLE_VAULT;1.1;AES256
+        37363763666138333537666639326463333465653766303265633637636639663932623531626366
+        3533646265323763663338616164343866373661643235650a343234323366386664346431353465
+        36333662663033646432656562653733616461323465613931643639346464376264636464303730
+        3762653534313338350a363564653864626463663438656263616131393963653731393333353332
+        39643730356265633965633864666434366232656438373864613532616363336266353235643965
+        3738373634333433396265623737316437393561353565376164
+      peer4: null
+      peer6: 'fe80::2016'
+      own6: null
+      keepalive: null
+      mtu: null
+    bgp:
+      asn: 4242422016
+      ipv4: true
+      ipv6: true
+      extended_next_hop: true
+      mp_bgp: true
+      mp_bgp_transport: 'ipv6'
+    autopeer:
+      managed: true
+      effective_mnt: 'SIDEREAL-MNT'
+      auth_provider: 'kioubit'
