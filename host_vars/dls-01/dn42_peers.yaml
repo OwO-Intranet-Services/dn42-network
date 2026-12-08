@@ -289,3 +289,24 @@ peers:
       managed: true
       effective_mnt: 'B0782FA6AD-MNT'
       auth_provider: 'kioubit'
+  - wg:
+      port: 20389
+      endpoint: 'dn42.fiberoptic.ninja:51807'
+      wg_pubkey: 'ZacdnI4XHUC+7CCvV1qFnZagbZt8e1ZntILfPMVmjgU='
+      psk: null
+      peer4: null
+      peer6: 'fe80::dda7'
+      own6: null
+      keepalive: null
+      mtu: null
+    bgp:
+      asn: 4242420389
+      ipv4: true
+      ipv6: true
+      extended_next_hop: true
+      mp_bgp: true
+      mp_bgp_transport: 'ipv6'
+    autopeer:
+      managed: true
+      effective_mnt: 'FIBERPLZ-MNT'
+      auth_provider: 'registry_email'
