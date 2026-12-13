@@ -1,0 +1,12 @@
+[Unit]
+Requires=earthquake-network.service
+After=earthquake-network.service
+{% for node in groups[node_group] if node != inventory_hostname %}
+Wants=wg-quick@{{ node_prefix }}{{ node | replace('-', '_') }}.service
+After=wg-quick@{{ node_prefix }}{{ node | replace('-', '_') }}.service
+{% endfor %}
+
+[Service]
+RuntimeDirectory=babeld
+RuntimeDirectoryMode=0700
+UMask=0077

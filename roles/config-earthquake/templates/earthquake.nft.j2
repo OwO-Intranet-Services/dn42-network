@@ -1,0 +1,38 @@
+# Replace just this node's rules and preserve the provider's firewall.
+destroy table inet earthquake
+table inet earthquake {
+    set own4 { type ipv4_addr; flags interval; elements = { {{ earthquake_networks4 | join(', ') }} } }
+    set own6 { type ipv6_addr; flags interval; elements = { {{ earthquake_networks6 | join(', ') }} } }
+
+    chain input {
+        type filter hook input priority filter; policy accept;
+        iifname != "{{ node_prefix }}*" udp dport 6696 drop
+        iifname "{{ earthquake_public_interface }}" tcp dport 179 drop
+        iifname "{{ dn42_prefix }}*" ip saddr @own4 drop
+        iifname "{{ dn42_prefix }}*" ip6 saddr @own6 drop
+        iifname "{{ dn42_prefix }}*" ct state established,related accept
+        iifname "{{ dn42_prefix }}*" meta l4proto { icmp, ipv6-icmp } accept
+        iifname "{{ dn42_prefix }}*" tcp dport 179 accept
+        iifname "{{ dn42_prefix }}*" drop
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        iifname "{{ node_prefix }}*" oifname "{{ node_prefix }}*" accept
+        iifname "{{ node_prefix }}*" oifname "{{ dn42_prefix }}*" ip saddr @own4 ip daddr 172.20.0.0/14 accept
+        iifname "{{ node_prefix }}*" oifname "{{ dn42_prefix }}*" ip6 saddr @own6 ip6 daddr fd00::/8 accept
+        iifname "{{ dn42_prefix }}*" oifname "{{ node_prefix }}*" ip saddr != @own4 ip daddr @own4 accept
+        iifname "{{ dn42_prefix }}*" oifname "{{ node_prefix }}*" ip6 saddr != @own6 ip6 daddr @own6 accept
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+{% if earthquake_announce_iris | bool %}
+        # Never qualify an origin through an external route or a local alias.
+        oifname != "{{ node_prefix }}*" ip daddr {{ earthquake_mesh_dns.ipv4 }} tcp dport 53 reject
+        oifname != "{{ node_prefix }}*" ip6 daddr {{ earthquake_mesh_dns.ipv6 }} tcp dport 53 reject
+{% endif %}
+        oifname "{{ earthquake_public_interface }}" ip daddr 172.20.0.0/14 drop
+        oifname "{{ earthquake_public_interface }}" ip6 daddr fd00::/8 drop
+    }
+}

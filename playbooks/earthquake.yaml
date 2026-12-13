@@ -1,0 +1,35 @@
+---
+- name: Run the Hong Kong Earthquake pilot
+  hosts: hkg-01
+  become: true
+  gather_facts: false
+  vars:
+    earthquake_announce_iris: true
+    wireguard_passive_on_dns_failure: true
+    wireguard_restart_timeout: 65
+    # Both paths timed out for this resolver during the Hong Kong rollout.
+    # Keep every other authorized prefix from these peers.
+    earthquake_reject_ipv4:
+      "4242422024": ["172.20.0.53/32"]
+      "4242422227": ["172.20.0.53/32"]
+  tasks:
+    - name: Install only the routing packages required by the pilot
+      ansible.builtin.apt:
+        name:
+          - babeld
+          - nftables
+          - wireguard-tools
+        install_recommends: false
+        policy_rc_d: 101
+        state: present
+      tags: [wireguard, routing]
+
+    - name: Configure the existing inter-node and DN42 WireGuard peers
+      ansible.builtin.import_role:
+        name: config-wireguard
+        tasks_from: configure
+      tags: [wireguard]
+
+    - name: Configure Earthquake and Babel
+      ansible.builtin.import_role:
+        name: config-earthquake

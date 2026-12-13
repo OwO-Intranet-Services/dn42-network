@@ -1,0 +1,57 @@
+#!/usr/bin/python3
+"""Send one local control request to babeld. With no arguments, dump state."""
+
+import socket
+import sys
+from typing import BinaryIO
+
+
+def response(stream: BinaryIO, *, show: bool) -> bool:
+    for line in stream:
+        status = line.strip()
+        if status == b"ok":
+            return True
+        if status in (b"bad", b"no"):
+            print(f"babeld: {status.decode()}", file=sys.stderr)
+            return False
+        if show:
+            sys.stdout.buffer.write(line)
+    raise ConnectionError("babeld closed the control socket without a response")
+
+
+def main() -> int:
+    request = " ".join(sys.argv[1:]) or "dump"
+    if request in ("-h", "--help"):
+        print("Usage: sudo babelctl [dump | monitor | <babeld directive>]")
+        return 0
+    if "\n" in request or "\r" in request:
+        print("Supply one babeld request per invocation.", file=sys.stderr)
+        return 2
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(10)
+            sock.connect("/run/babeld/control.sock")
+            with sock.makefile("rb") as stream:
+                if not response(stream, show=False):
+                    return 1
+                sock.sendall((request + "\n").encode())
+                if request == "quit":
+                    return 0
+                if not response(stream, show=True):
+                    return 1
+                if request == "monitor":
+                    sock.settimeout(None)
+                    sys.stdout.buffer.flush()
+                    for line in stream:
+                        sys.stdout.buffer.write(line)
+                        sys.stdout.buffer.flush()
+    except KeyboardInterrupt:
+        return 130
+    except OSError as exc:
+        print(f"babelctl: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

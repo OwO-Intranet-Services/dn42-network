@@ -1,0 +1,22 @@
+# Only transport the internal IRIS mesh. Never redistribute the BGP table.
+local-path-readwrite /run/babeld/control.sock
+skip-kernel-setup true
+default type tunnel v4-via-v6 true rxcost 16 rtt-min 1 rtt-max 500 max-rtt-penalty 768
+{% for node in groups[node_group] if node != inventory_hostname %}
+interface {{ node_prefix }}{{ node | replace('-', '_') }}
+{% endfor %}
+
+redistribute local ip {{ ownip }}/32 allow
+redistribute local ip {{ ownip6 }}/128 allow
+redistribute deny
+
+in ip {{ ownip }}/32 deny
+in ip {{ ownip6 }}/128 deny
+{% for prefix in earthquake_networks4 + earthquake_networks6 %}
+in ip {{ prefix }} allow
+out ip {{ prefix }} allow
+install ip {{ prefix }} pref-src {{ ownip6 if ':' in prefix else ownip }}
+{% endfor %}
+in deny
+out deny
+install deny

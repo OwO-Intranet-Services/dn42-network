@@ -1,0 +1,118 @@
+---
+- name: Normalize peers for BGP-only runs
+  ansible.builtin.include_tasks:
+    file: "{{ repository_root_dir }}/tasks/normalize_dn42_peers.yaml"
+    apply:
+      no_log: true
+      tags: [bgp]
+  vars:
+    dn42_inventory_peers: "{{ peers }}"
+  when: dn42_processed_peers is not defined
+
+- name: Select only existing DN42 sessions
+  ansible.builtin.set_fact:
+    earthquake_peers: "{{ dn42_processed_peers | rejectattr('removed') | list }}"
+  no_log: true
+
+- name: Require a distinct WireGuard device for every external peer
+  ansible.builtin.assert:
+    that:
+      - earthquake_peers | length > 0
+      - earthquake_peers | map(attribute='name') | unique | length == earthquake_peers | length
+
+- name: Require IPv6 transport with extended next hops on this pilot
+  ansible.builtin.assert:
+    that:
+      - item.wg.peer6 is defined
+      - item.bgp.ipv4 and item.bgp.ipv6
+      - item.bgp.mp_bgp and item.bgp.mp_bgp_transport == 'ipv6'
+      - item.bgp.extended_next_hop
+    quiet: true
+  loop: "{{ earthquake_peers }}"
+  no_log: true
+
+- name: Read the DN42 registry authorization snapshot over HTTPS
+  ansible.builtin.uri:
+    url: "{{ earthquake_roa_url }}"
+    return_content: true
+    timeout: 45
+  register: earthquake_registry_response
+  check_mode: false
+  no_log: true
+
+- name: Load origin authorizations
+  ansible.builtin.set_fact:
+    earthquake_registry: "{{ earthquake_registry_response.content | from_json }}"
+  no_log: true
+
+- name: Reject expired or incomplete authorization data
+  ansible.builtin.assert:
+    that:
+      - earthquake_registry.metadata.generated | int <= now().strftime('%s') | int
+      - earthquake_registry.metadata.valid | int > now().strftime('%s') | int + 3600
+      - earthquake_registry.metadata.counts == earthquake_registry.roas | length
+      - earthquake_registry.roas | length > 0
+      - >-
+        (earthquake_networks4 + earthquake_networks6)
+        | difference(earthquake_registry.roas | selectattr('asn', 'equalto', 'AS' ~ asn) | map(attribute='prefix') | list)
+        | length == 0
+
+- name: Verify probe traffic is confined to the IRIS mesh
+  when: earthquake_announce_iris | bool and not ansible_check_mode
+  block:
+    - name: Read the live overlay output chain
+      ansible.builtin.command: /usr/sbin/nft -n list chain inet earthquake output
+      changed_when: false
+      register: earthquake_output_chain
+
+    - name: Require both mesh guards before permitting announcements
+      ansible.builtin.assert:
+        that:
+          - >-
+            ('oifname != "' ~ node_prefix ~ '*" ip daddr ' ~ earthquake_mesh_dns.ipv4 ~
+             ' tcp dport 53 reject') in earthquake_output_chain.stdout
+          - >-
+            ('oifname != "' ~ node_prefix ~ '*" ip6 daddr ' ~ earthquake_mesh_dns.ipv6 ~
+             ' tcp dport 53 reject') in earthquake_output_chain.stdout
+        fail_msg: Apply the overlay tag before enabling IRIS announcements.
+
+- name: Write the DN42 edge configuration
+  ansible.builtin.template:
+    src: earthquake.json.j2
+    dest: /etc/earthquake/config.json
+    owner: root
+    group: root
+    mode: "0600"
+    validate: /usr/bin/python3 -m json.tool %s /dev/null
+  register: earthquake_config
+
+- name: Install the Earthquake service
+  ansible.builtin.template:
+    src: earthquake.service.j2
+    dest: /etc/systemd/system/earthquake.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: earthquake_unit
+
+- name: Enable the BGP edge
+  ansible.builtin.systemd_service:
+    name: earthquake.service
+    enabled: true
+    daemon_reload: true
+    state: >-
+      {{ 'restarted' if (earthquake_config.changed | default(false)) or
+         (earthquake_unit.changed | default(false)) or
+         (earthquake_executable.changed | default(false)) else 'started' }}
+  tags: [start]
+
+- name: Verify the local Earthquake API
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8080/healthz
+    use_proxy: false
+  register: earthquake_health
+  retries: 5
+  delay: 2
+  until: earthquake_health.status == 200
+  when: not ansible_check_mode
+  tags: [start]

@@ -1,0 +1,54 @@
+{% set direct = namespace(destinations=[]) %}
+{% for peer in peers if not (peer.removed | default(false)) %}
+{%   if peer.wg.peer4 | default('') %}
+{%     set direct.destinations = direct.destinations + [(4, peer.wg.peer4 ~ '/32')] %}
+{%   endif %}
+{%   if peer.wg.peer6 | default('') and not peer.wg.peer6.startswith('fe80:') %}
+{%     set direct.destinations = direct.destinations + [(6, peer.wg.peer6 ~ '/128')] %}
+{%   endif %}
+{% endfor %}
+[Unit]
+Description=IRIS overlay addresses, routing rules and forwarding policy
+Wants=network-online.target
+After=network-online.target nftables.service
+Before=babeld.service earthquake.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/earthquake/overlay.nft
+ExecStart=/usr/sbin/ip addr replace {{ ownip }}/32 dev lo
+ExecStart=/usr/sbin/ip -6 addr replace {{ ownip6 }}/128 dev lo
+# IRIS destinations must stay on the internal mesh even with a covering BGP route.
+{% for prefix in earthquake_networks4 + earthquake_networks6 %}
+ExecStart=-/usr/sbin/ip -{{ 6 if ':' in prefix else 4 }} rule del pref 10380 to {{ prefix }} lookup main
+ExecStart=/usr/sbin/ip -{{ 6 if ':' in prefix else 4 }} rule add pref 10380 to {{ prefix }} lookup main
+{% endfor %}
+# Connected WireGuard neighbors must win over any covering learned route.
+{% for family, prefix in direct.destinations %}
+ExecStart=-/usr/sbin/ip -{{ family }} rule del pref 10390 to {{ prefix }} lookup main
+ExecStart=/usr/sbin/ip -{{ family }} rule add pref 10390 to {{ prefix }} lookup main
+{% endfor %}
+{% for family, prefix in [(4, '172.20.0.0/14'), (6, 'fd00::/8')] %}
+ExecStart=/usr/sbin/ip -{{ family }} route replace unreachable {{ prefix }} metric 42742
+ExecStart=-/usr/sbin/ip -{{ family }} rule del pref 10400 to {{ prefix }} lookup {{ earthquake_table }}
+ExecStart=/usr/sbin/ip -{{ family }} rule add pref 10400 to {{ prefix }} lookup {{ earthquake_table }}
+{% endfor %}
+ExecStart=/usr/sbin/sysctl -q -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1 net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0 net.ipv4.conf.all.send_redirects=0 net.ipv4.conf.default.send_redirects=0
+ExecStop=/usr/sbin/sysctl -q -w net.ipv4.ip_forward=0 net.ipv6.conf.all.forwarding=0
+{% for family, prefix in direct.destinations %}
+ExecStop=-/usr/sbin/ip -{{ family }} rule del pref 10390 to {{ prefix }} lookup main
+{% endfor %}
+{% for family, prefix in [(4, '172.20.0.0/14'), (6, 'fd00::/8')] %}
+ExecStop=-/usr/sbin/ip -{{ family }} rule del pref 10400 to {{ prefix }} lookup {{ earthquake_table }}
+ExecStop=-/usr/sbin/ip -{{ family }} route del unreachable {{ prefix }} metric 42742
+{% endfor %}
+{% for prefix in earthquake_networks4 + earthquake_networks6 %}
+ExecStop=-/usr/sbin/ip -{{ 6 if ':' in prefix else 4 }} rule del pref 10380 to {{ prefix }} lookup main
+{% endfor %}
+ExecStop=-/usr/sbin/ip addr del {{ ownip }}/32 dev lo
+ExecStop=-/usr/sbin/ip -6 addr del {{ ownip6 }}/128 dev lo
+ExecStop=-/usr/sbin/nft delete table inet earthquake
+
+[Install]
+WantedBy=multi-user.target

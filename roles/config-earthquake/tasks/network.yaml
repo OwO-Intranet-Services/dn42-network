@@ -1,0 +1,76 @@
+---
+- name: Prepare overlay configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/earthquake
+    - /etc/systemd/system/babeld.service.d
+    - /etc/systemd/system/wg-quick@.service.d
+
+- name: Limit WireGuard endpoint resolution delays at boot
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/wg-quick@.service.d/earthquake.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Service]
+      Environment=WG_ENDPOINT_RESOLUTION_RETRIES=2
+      TimeoutStartSec=45s
+      Restart=on-failure
+      RestartSec=30s
+
+- name: Validate and install the overlay packet filters
+  ansible.builtin.template:
+    src: earthquake.nft.j2
+    dest: /etc/earthquake/overlay.nft
+    validate: /usr/sbin/nft --check --file %s
+    owner: root
+    group: root
+    mode: "0644"
+  register: earthquake_firewall
+
+- name: Install the overlay routing unit
+  ansible.builtin.template:
+    src: earthquake-network.service.j2
+    dest: /etc/systemd/system/earthquake-network.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: earthquake_network_unit
+
+- name: Apply the overlay routing policy before Babel starts
+  ansible.builtin.systemd_service:
+    name: earthquake-network.service
+    enabled: true
+    daemon_reload: true
+    state: "{{ 'restarted' if earthquake_network_unit.changed or earthquake_firewall.changed else 'started' }}"
+
+- name: Install the mesh-only Babel configuration
+  ansible.builtin.template:
+    src: babeld.conf.j2
+    dest: /etc/babeld.conf
+    owner: root
+    group: root
+    mode: "0644"
+  register: earthquake_babel_config
+
+- name: Order Babel after its mesh interfaces
+  ansible.builtin.template:
+    src: babeld.service.conf.j2
+    dest: /etc/systemd/system/babeld.service.d/earthquake.conf
+    owner: root
+    group: root
+    mode: "0644"
+  register: earthquake_babel_unit
+
+- name: Enable Babel on the mesh
+  ansible.builtin.systemd_service:
+    name: babeld.service
+    enabled: true
+    daemon_reload: true
+    state: "{{ 'restarted' if earthquake_babel_config.changed or earthquake_babel_unit.changed else 'started' }}"

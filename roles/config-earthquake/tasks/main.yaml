@@ -1,0 +1,30 @@
+---
+- name: Install the Linux Earthquake daemon
+  ansible.builtin.copy:
+    src: "{{ earthquake_binary }}"
+    dest: /usr/local/sbin/eqd
+    owner: root
+    group: root
+    mode: "0755"
+  register: earthquake_executable
+  tags: [binary]
+
+- name: Install the local Earthquake and Babel control clients
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - { src: "{{ earthquake_ctl_binary }}", dest: /usr/local/bin/eqctl }
+    - { src: babelctl, dest: /usr/local/bin/babelctl }
+  tags: [binary]
+
+- name: Configure the overlay and Babel
+  ansible.builtin.import_tasks: network.yaml
+  tags: [overlay]
+
+- name: Install and start the BGP edge
+  ansible.builtin.import_tasks: bgp.yaml
+  tags: [bgp]

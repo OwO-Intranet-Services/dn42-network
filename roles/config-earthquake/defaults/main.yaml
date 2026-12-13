@@ -1,0 +1,11 @@
+---
+earthquake_binary: "{{ artifacts_root_dir }}/earthquake/eqd"
+earthquake_ctl_binary: "{{ artifacts_root_dir }}/earthquake/eqctl"
+earthquake_roa_url: https://dn42.burble.com/roa/dn42_roa_46.json
+earthquake_table: 400
+earthquake_public_interface: eth0
+earthquake_networks4: "{{ [ownnet4] + (ownnet4_extra | default([])) }}"
+earthquake_networks6: "{{ [ownnet6] + (ownnet6_extra | default([])) }}"
+earthquake_reject_ipv4: {}
+earthquake_announce_iris: false
+earthquake_mesh_dns: "{{ dns_anycast_records | selectattr('name', 'equalto', 'ns1') | first }}"

@@ -1,0 +1,88 @@
+{% set families = [{'afi': 1, 'safi': 1}, {'afi': 2, 'safi': 1}] %}
+{% set ns = namespace(peers=[], routes=[], devices=[]) %}
+{% set exports = [] %}
+{% set services = [] %}
+{% if earthquake_announce_iris | bool %}
+{%   set exports = [
+       {'family': families[0], 'action': 'permit', 'local_only': true, 'prefixes': earthquake_networks4},
+       {'family': families[1], 'action': 'permit', 'local_only': true, 'prefixes': earthquake_networks6}
+     ] %}
+{%   set services = [{
+       'id': 'iris-mesh',
+       'prefixes': earthquake_networks4 + earthquake_networks6,
+       'manage_dataplane_vip': false,
+       'rise': 3, 'fall': 1,
+       'probe': {
+         'type': 'composite', 'interval_ms': 5000, 'timeout_ms': 3000,
+         'min_healthy': 2, 'fail_closed': true,
+         'checks': [
+           {'name': 'mesh-ipv4', 'required': true,
+            'probe': {'type': 'tcp', 'target': earthquake_mesh_dns.ipv4 ~ ':53'}},
+           {'name': 'mesh-ipv6', 'required': true,
+            'probe': {'type': 'tcp', 'target': '[' ~ earthquake_mesh_dns.ipv6 ~ ']:53'}}
+         ]
+       }
+     }] %}
+{% endif %}
+{% for peer in earthquake_peers %}
+{%   set device = peer.name %}
+{%   set scoped = peer.wg.peer6.startswith('fe80:') %}
+{%   set address = peer.wg.peer6 ~ ('%' ~ device if scoped else '') %}
+{%   set ns.devices = ns.devices + [device] %}
+{%   set ns.routes = ns.routes + [{'prefix': peer.wg.peer6 ~ '/128', 'interface': device}] %}
+{%   if not scoped %}
+{%     set ns.routes = ns.routes + [{'prefix': 'fe80::/64', 'interface': device}] %}
+{%   endif %}
+{%   if peer.wg.peer4 | default('') %}
+{%     set ns.routes = ns.routes + [{'prefix': peer.wg.peer4 ~ '/32', 'interface': device}] %}
+{%   endif %}
+{%   set deny4 = earthquake_reject_ipv4.get(peer.bgp.asn | string, []) %}
+{%   set exclusions = [{'family': families[0], 'action': 'deny', 'prefixes': deny4}] if deny4 else [] %}
+{%   set ns.peers = ns.peers + [{
+        'name': device, 'address': '[' ~ address ~ ']:179', 'peer_as': peer.bgp.asn | int,
+        'families': families, 'extended_next_hop': true, 'next_hop_interface': device,
+        'connect_retry_ms': 30000, 'max_prefixes': 18000,
+        'import_policy': exclusions + [
+          {'family': families[0], 'action': 'permit', 'origin_validation': 'valid'},
+          {'family': families[1], 'action': 'permit', 'origin_validation': 'valid'}
+        ],
+        'export_policy': exports,
+        'dn42': {'local_prefixes': earthquake_networks4 + earthquake_networks6}
+      }] %}
+{% endfor %}
+{# Keep RR sessions in observation mode until next hops can follow Babel dynamically. #}
+{% for node in groups['route_reflector'] %}
+{%   set ns.peers = ns.peers + [{
+        'name': node_rr_prefix ~ node | replace('-', '_'),
+        'address': '[' ~ hostvars[node].ownip6 ~ ']:179', 'peer_as': asn | int,
+        'families': families, 'extended_next_hop': true, 'connect_retry_ms': 30000,
+        'import_policy': [], 'export_policy': []
+      }] %}
+{% endfor %}
+{
+  "node_id": {{ inventory_hostname | to_json }},
+  "pop": "hkg",
+  "bgp": {
+    "asn": {{ asn | int }},
+    "router_id": {{ ownip | to_json }},
+    "hostname_capability": {"hostname": {{ inventory_hostname | to_json }}, "domain": "node.svc.moe"},
+    "listen_addr": "[::]:179",
+    "accept_dynamic_peers": false,
+    "peers": {{ ns.peers | to_nice_json }},
+    "next_hop_routes": {{ ns.routes | to_nice_json }},
+    "rpki_vrps": [
+{% for roa in earthquake_registry.roas %}
+      {"prefix": {{ roa.prefix | to_json }}, "max_length": {{ roa.maxLength | int }}, "asn": {{ roa.asn | regex_replace('^AS', '') | int }}}{{ ',' if not loop.last else '' }}
+{% endfor %}
+    ]
+  },
+  "dataplane": {
+    "mode": "linux",
+    "interface": "lo",
+    "learned_route_table": {{ earthquake_table | int }},
+    "learned_route_interfaces": {{ ns.devices | to_json }}
+  },
+  "api": {"listen_addr": "127.0.0.1:8080"},
+  "cluster": {"enabled": false},
+  "services": {{ services | to_nice_json }}
+}

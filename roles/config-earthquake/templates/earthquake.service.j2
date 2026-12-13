@@ -1,0 +1,30 @@
+[Unit]
+Description=Earthquake DN42 BGP edge
+Requires=earthquake-network.service
+Wants=babeld.service
+After=earthquake-network.service babeld.service
+{% for peer in earthquake_peers %}
+{%   set device = peer.name %}
+Wants=wg-quick@{{ device }}.service
+After=wg-quick@{{ device }}.service
+{% endfor %}
+
+[Service]
+Type=exec
+# Enforce the absolute expiry even if this node reboots between deployments.
+ExecCondition=:/bin/sh -c 'test "$(date +%%s)" -lt {{ earthquake_registry.metadata.valid | int }}'
+ExecStart=:/bin/sh -ec 'remaining=$(({{ earthquake_registry.metadata.valid | int }} - $(date +%%s))); test "$remaining" -gt 0; exec /usr/bin/timeout --foreground --kill-after=30s "$remaining" /usr/local/sbin/eqd -config /etc/earthquake/config.json'
+Restart=on-failure
+RestartSec=20s
+RuntimeDirectory=earthquake
+RuntimeDirectoryMode=0750
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

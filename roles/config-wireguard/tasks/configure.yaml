@@ -24,57 +24,44 @@
 
 - name: Remove lingering WireGuard interfaces for inactive services
   ansible.builtin.shell: |
-    service_name="wg-quick@{{ item.peer.interface_name }}"
+    service_name="wg-quick@{{ item }}"
     current_state="$(systemctl is-active "$service_name" 2>/dev/null || true)"
     if [ "$current_state" = "failed" ]; then
       systemctl reset-failed "$service_name"
       echo reset-failed
     fi
-    if [ "$current_state" != "active" ] && ip link show dev "{{ item.peer.interface_name }}" >/dev/null 2>&1; then
-      ip link delete dev "{{ item.peer.interface_name }}"
+    if [ "$current_state" != "active" ] && ip link show dev "{{ item }}" >/dev/null 2>&1; then
+      ip link delete dev "{{ item }}"
       echo deleted-link
     fi
-  loop: "{{ wg_rendered_peers }}"
-  loop_control:
-    label: "{{ item.peer.interface_name }}"
+  loop: "{{ wg_rendered_peers | map(attribute='peer.interface_name') | list }}"
   register: wg_orphan_cleanup
   changed_when: false
 
 - name: Restart WireGuard services when configuration changes
-  ansible.builtin.systemd:
-    name: "wg-quick@{{ item.peer.interface_name }}"
+  ansible.builtin.systemd_service:
+    name: "wg-quick@{{ item }}"
     state: restarted
-  loop: "{{ wg_rendered_peers }}"
-  loop_control:
-    label: "{{ item.peer.interface_name }}"
-  when:
-    - item.changed
-    - true
-  timeout: 10
+  loop: "{{ wg_rendered_peers | selectattr('changed') | map(attribute='peer.interface_name') | list }}"
+  timeout: "{{ wireguard_restart_timeout | default(10) }}"
 
 - name: Ensure wg-quick services are enabled and started
-  ansible.builtin.systemd:
-    name: "wg-quick@{{ item.peer.interface_name }}"
+  ansible.builtin.systemd_service:
+    name: "wg-quick@{{ item }}"
     enabled: true
     state: started
     daemon_reload: true
-  loop: "{{ wg_rendered_peers }}"
-  loop_control:
-    label: "{{ item.peer.interface_name }}"
+  loop: "{{ wg_rendered_peers | map(attribute='peer.interface_name') | list }}"
 
 - name: Ensure wg-quick services are stopped and disabled
-  ansible.builtin.systemd:
-    name: "wg-quick@{{ item.peer.interface_name }}"
+  ansible.builtin.systemd_service:
+    name: "wg-quick@{{ item }}"
     state: stopped
     enabled: false
-  loop: "{{ wg_removed_peers }}"
-  loop_control:
-    label: "{{ item.peer.interface_name }}"
+  loop: "{{ wg_removed_peers | map(attribute='peer.interface_name') | list }}"
 
 - name: Remove wg-quick configuration files for removed peers
   ansible.builtin.file:
-    path: "/etc/wireguard/{{ item.peer.interface_name }}.conf"
+    path: "/etc/wireguard/{{ item }}.conf"
     state: absent
-  loop: "{{ wg_removed_peers }}"
-  loop_control:
-    label: "{{ item.peer.interface_name }}"
+  loop: "{{ wg_removed_peers | map(attribute='peer.interface_name') | list }}"

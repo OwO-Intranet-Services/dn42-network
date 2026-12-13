@@ -58,13 +58,17 @@
     wireguard_endpoint_validation_peers: "{{ wg_dn42_peers_configure }}"
   when: wg_dn42_peers_configure | default([]) | length > 0
 
-- name: Remove peers with unresolvable endpoints from configure list
+- name: Handle DN42 peers with unresolvable endpoints
   ansible.builtin.set_fact:
     wg_dn42_peers_configure: >-
       {{
-        wg_dn42_peers_configure
-        | rejectattr('name', 'in', wireguard_endpoint_failed_peers)
-        | list
+        (wg_dn42_peers_configure
+         | rejectattr('name', 'in', wireguard_endpoint_failed_peers)
+         | list)
+        + ((wg_dn42_peers_configure
+            | selectattr('name', 'in', wireguard_endpoint_failed_peers)
+            | map('combine', {'endpoint': none})
+            | list) if wireguard_passive_on_dns_failure | default(false) else [])
       }}
   when: wireguard_endpoint_failed_peers | default([]) | length > 0
 
