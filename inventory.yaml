@@ -96,7 +96,7 @@ all:
         lax-02:
         ams-01:
         par-01:
-        
+
 
     route_reflector:
       hosts:

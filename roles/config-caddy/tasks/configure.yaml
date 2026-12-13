@@ -40,8 +40,6 @@
                'server_name': domain,
                'type': 'lg-server',
                'dn42_cert': false,
-               'ssl_cert': '/etc/caddy/ssl/lg-api.svc.moe.crt',
-               'ssl_key': '/etc/caddy/ssl/lg-api.svc.moe.pem',
                'upstream': lg_server_listen
              }) -%}
           {%- endif -%}

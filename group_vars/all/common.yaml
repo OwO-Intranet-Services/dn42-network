@@ -2,7 +2,8 @@
 network_name: IRIS-AS
 asn: "4242421023"
 network_comment: |
-  Peering is welcome. All nodes support MP-BGP and IPv4 Extended Next Hop.
+  hkg-01 (Hong Kong) now supports IPv4 and IPv6. New peering there is temporarily disabled. Existing sessions may still work.
+  All nodes support MP-BGP and IPv4 Extended Next Hop.
   s/svc.moe/iris.dn42/g for DN42 domains.
   Default port is the last 5 digits of the AS number (e.g., 4242421023 -> 21023).
 
