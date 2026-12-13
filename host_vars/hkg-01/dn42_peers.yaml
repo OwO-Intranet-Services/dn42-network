@@ -42,6 +42,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'yuyuko'
     wg:
       port: 21117
@@ -77,6 +78,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
     autopeer:
       managed: true
       effective_mnt: 'IEDON-MNT'
@@ -135,6 +137,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'cowgl'
     wg:
       port: 23999
@@ -171,6 +174,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'mhr'
     wg:
       port: 22279
@@ -226,6 +230,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'factor2431'
     wg:
       port: 21534
@@ -244,6 +249,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'highdef.network'
     wg:
       port: 21080
@@ -262,6 +268,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'kioubit'
     wg:
       port: 23914
@@ -280,6 +287,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'Nisbett'
     wg:
       port: 20398
@@ -298,6 +306,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'Maraun'
     wg:
       port: 22225
@@ -316,6 +325,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'tech9'
     wg:
       port: 21588
@@ -352,6 +362,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
     autopeer:
       managed: true
       effective_mnt: 'ROUTEDBITS-MNT'
@@ -374,6 +385,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'moraxyc'
     wg:
       port: 23011
@@ -392,6 +404,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'MoonWX'
     wg:
       port: 20985
@@ -410,6 +423,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'PuduNet'
     wg:
       port: 22227
@@ -482,6 +496,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
   - comment: 'imlonghao'
     wg:
       port: 21888
@@ -553,6 +568,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
     autopeer:
       managed: true
       effective_mnt: 'YUZU-MNT'
@@ -588,6 +604,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
     autopeer:
       managed: true
       effective_mnt: 'SESS-MNT'
@@ -652,6 +669,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
     autopeer:
       managed: true
       effective_mnt: 'CLOUDC-MNT'
@@ -679,6 +697,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
     autopeer:
       managed: true
       effective_mnt: 'HANLIN-MNT'
@@ -706,6 +725,7 @@ peers:
       extended_next_hop: true
       mp_bgp: true
       mp_bgp_transport: 'ipv6'
+    removed: true
     autopeer:
       managed: true
       effective_mnt: 'ZYK-MNT'
