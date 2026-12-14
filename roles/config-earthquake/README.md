@@ -13,7 +13,7 @@ installs a local `babelctl` client. The simulator stays off the router.
 ```sh
 mkdir -p .artifacts/earthquake
 git clone https://github.com/iris-offloading/earthquake.git .artifacts/earthquake/source
-git -C .artifacts/earthquake/source checkout --detach a3dddaeae28c7822a3a829b04807464d1901d216
+git -C .artifacts/earthquake/source checkout --detach 9c6dc2053abc5e3514c529c4fd3ed9847b30c5f7
 (
   cd .artifacts/earthquake/source
   export CGO_ENABLED=0 GOOS=linux GOARCH=amd64
