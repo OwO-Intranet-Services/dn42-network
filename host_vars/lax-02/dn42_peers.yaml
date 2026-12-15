@@ -367,4 +367,4 @@ peers:
     autopeer:
       managed: true
       effective_mnt: 'QUEENANT-MNT'
-      auth_provider: 'registry_pgp'
+      auth_provider: 'registry_email'
